@@ -3,9 +3,8 @@ package com.intellij.plugins.bodhi.pmd.core;
 import net.sourceforge.pmd.PMDConfiguration;
 import net.sourceforge.pmd.PmdAnalysis;
 import net.sourceforge.pmd.reporting.Report;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.IOException;
@@ -13,28 +12,28 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verifies the behaviour of PMD (7.27+) that {@link AuxClasspath} works around.
  */
-public class AuxClasspathPmdTest {
+class AuxClasspathPmdTest {
 
-    @Rule
-    public TemporaryFolder tmp = new TemporaryFolder();
+    @TempDir
+    Path tmp;
 
     @Test
-    public void pmdRejectsMissingJarOnAuxClasspath() {
-        String missingJar = tmp.getRoot().toPath().resolve("missing.jar").toString();
+    void pmdRejectsMissingJarOnAuxClasspath() {
+        String missingJar = tmp.resolve("missing.jar").toString();
 
         assertThrows(IllegalArgumentException.class, () -> new PMDConfiguration().prependAuxClasspath(missingJar));
     }
 
     @Test
-    public void pmdAcceptsBuiltClasspathWithCurrentJdk() {
-        String missingJar = tmp.getRoot().toPath().resolve("missing.jar").toString();
+    void pmdAcceptsBuiltClasspathWithCurrentJdk() {
+        String missingJar = tmp.resolve("missing.jar").toString();
         String javaHome = System.getProperty("java.home");
 
         AuxClasspath cp = AuxClasspath.build(List.of(missingJar), javaHome);
@@ -47,9 +46,9 @@ public class AuxClasspathPmdTest {
     }
 
     @Test
-    public void pmdAnalysisCacheFailsOnInvalidJar() throws IOException {
+    void pmdAnalysisCacheFailsOnInvalidJar() throws IOException {
         // issue #322: ZipFileFingerprinter does not handle invalid archives (PMD 7.28.0)
-        Path invalidJar = Files.writeString(tmp.newFile("invalid.jar").toPath(), "not a zip");
+        Path invalidJar = Files.writeString(Files.createFile(tmp.resolve("invalid.jar")), "not a zip");
 
         PMDConfiguration config = createConfigWithAnalysisCache();
         config.prependAuxClasspath(invalidJar.toString());
@@ -58,8 +57,8 @@ public class AuxClasspathPmdTest {
     }
 
     @Test
-    public void pmdAnalysisSucceedsWithBuiltClasspathAndInvalidJar() throws IOException {
-        Path invalidJar = Files.writeString(tmp.newFile("invalid.jar").toPath(), "not a zip");
+    void pmdAnalysisSucceedsWithBuiltClasspathAndInvalidJar() throws IOException {
+        Path invalidJar = Files.writeString(Files.createFile(tmp.resolve("invalid.jar")), "not a zip");
 
         PMDConfiguration config = createConfigWithAnalysisCache();
         AuxClasspath cp = AuxClasspath.build(List.of(invalidJar.toString()), System.getProperty("java.home"));
@@ -69,10 +68,10 @@ public class AuxClasspathPmdTest {
     }
 
     private PMDConfiguration createConfigWithAnalysisCache() throws IOException {
-        Path source = Files.writeString(tmp.newFile("Foo.java").toPath(),
+        Path source = Files.writeString(Files.createFile(tmp.resolve("Foo.java")),
                 "public class Foo { private int unused; }");
         PMDConfiguration config = new PMDConfiguration();
-        config.setAnalysisCacheLocation(tmp.getRoot().toPath().resolve("pmd.cache").toString());
+        config.setAnalysisCacheLocation(tmp.resolve("pmd.cache").toString());
         config.addRuleSet("category/java/bestpractices.xml/UnusedPrivateField");
         config.addInputPath(source);
         return config;
