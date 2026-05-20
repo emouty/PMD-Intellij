@@ -109,7 +109,7 @@ public final class AuxClasspath {
         return name.endsWith(".jar") || name.endsWith(".zip");
     }
 
-    // Workaround for PMD < 7.29.0, see pmd/pmd#7156 - remove after upgrading
+    // Workaround for PMD < 7.29.0, see pmd/pmd#7156. Keep while the PMD version setting accepts versions below 7.29.0.
     private static boolean isValidArchive(Path path) {
         if (!Files.isRegularFile(path)) {
             return false;

@@ -1,5 +1,6 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
+import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.util.WeakHashMap;
  * @see AuxClasspath#getOutputStamp()
  */
 public final class PMDProjectCacheFile {
+    private static final Logger LOG = Logger.getInstance(PMDProjectCacheFile.class);
     private static final Map<Project, PMDProjectCacheFile> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final Path file;
@@ -34,6 +36,23 @@ public final class PMDProjectCacheFile {
                 throw new UncheckedIOException(ioex);
             }
         }).pathFor(outputStamp);
+    }
+
+    /** Forgets the project's cache file so the next analysis starts a fresh one (e.g. after a PMD version swap). */
+    public static void invalidate(Project project) {
+        PMDProjectCacheFile removed = CACHE.remove(project);
+        if (removed != null) {
+            removed.delete();
+        }
+    }
+
+    private synchronized void delete() {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException ioex) {
+            // A leftover temp file must not abort the PMD version swap.
+            LOG.warn("Could not delete PMD cache file " + file, ioex);
+        }
     }
 
     synchronized String pathFor(long outputStamp) {
