@@ -1,25 +1,24 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class PMDProjectCacheFileTest {
+class PMDProjectCacheFileTest {
 
-    @Rule
-    public TemporaryFolder tmp = new TemporaryFolder();
+    @TempDir
+    Path tmp;
 
     @Test
-    public void keepsCacheWhenStampUnchanged() throws IOException {
-        Path file = tmp.newFile("pmd.cache").toPath();
+    void keepsCacheWhenStampUnchanged() throws IOException {
+        Path file = Files.createFile(tmp.resolve("pmd.cache"));
         PMDProjectCacheFile cacheFile = new PMDProjectCacheFile(file);
 
         assertEquals(file.toString(), cacheFile.pathFor(1L));
@@ -29,8 +28,8 @@ public class PMDProjectCacheFileTest {
     }
 
     @Test
-    public void deletesCacheWhenStampChanges() throws IOException {
-        Path file = tmp.newFile("pmd.cache").toPath();
+    void deletesCacheWhenStampChanges() throws IOException {
+        Path file = Files.createFile(tmp.resolve("pmd.cache"));
         PMDProjectCacheFile cacheFile = new PMDProjectCacheFile(file);
         cacheFile.pathFor(1L);
 
@@ -40,8 +39,8 @@ public class PMDProjectCacheFileTest {
     }
 
     @Test
-    public void keepsCacheOnFirstUse() throws IOException {
-        Path file = tmp.newFile("pmd.cache").toPath();
+    void keepsCacheOnFirstUse() throws IOException {
+        Path file = Files.createFile(tmp.resolve("pmd.cache"));
 
         new PMDProjectCacheFile(file).pathFor(1L);
 
