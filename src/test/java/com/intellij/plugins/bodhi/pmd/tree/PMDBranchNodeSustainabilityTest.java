@@ -1,11 +1,11 @@
 package com.intellij.plugins.bodhi.pmd.tree;
 
 import com.intellij.plugins.bodhi.pmd.core.SustainabilityLevel;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class PMDBranchNodeSustainabilityTest {
+class PMDBranchNodeSustainabilityTest {
 
     /** Leaf counting one violation of the given level; real violation nodes need a full PMD report. */
     private static PMDLeafNode leafWith(SustainabilityLevel level) {
@@ -33,7 +33,7 @@ public class PMDBranchNodeSustainabilityTest {
     }
 
     @Test
-    public void aggregatesSustainabilityCountsFromChildren() {
+    void aggregatesSustainabilityCountsFromChildren() {
         PMDRuleSetNode node = new PMDRuleSetNode("rules");
         node.add(leafWith(SustainabilityLevel.HIGH));
         node.add(leafWith(SustainabilityLevel.LOW));

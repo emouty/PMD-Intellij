@@ -1,19 +1,19 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifies that the score marker survives PMD's parsing of a real rule set XML description.
  */
-public class RuleSetScoreSpecFromXmlTest {
+class RuleSetScoreSpecFromXmlTest {
 
     @Test
-    public void markerOnSecondLineOfRealRuleSetDescription() throws Exception {
+    void markerOnSecondLineOfRealRuleSetDescription() throws Exception {
         Path xml = Files.createTempFile("score-ruleset", ".xml");
         Files.writeString(xml, """
                 <?xml version="1.0"?>

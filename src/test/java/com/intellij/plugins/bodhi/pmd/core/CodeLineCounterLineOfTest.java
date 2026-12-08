@@ -1,19 +1,19 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class CodeLineCounterLineOfTest {
+class CodeLineCounterLineOfTest {
 
     @Test
-    public void lineStartsHandleLfCrLfAndLoneCr() {
+    void lineStartsHandleLfCrLfAndLoneCr() {
         assertArrayEquals(new int[]{0, 2, 5, 7}, CodeLineCounter.lineStarts("a\nb\r\nc\rd"));
     }
 
     @Test
-    public void lineOfFindsLineOfEachOffset() {
+    void lineOfFindsLineOfEachOffset() {
         int[] starts = CodeLineCounter.lineStarts("ab\ncd\n\nef");
         assertEquals(0, CodeLineCounter.lineOf(starts, 0));
         assertEquals(0, CodeLineCounter.lineOf(starts, 1));

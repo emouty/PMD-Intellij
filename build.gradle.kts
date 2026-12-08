@@ -30,7 +30,7 @@ repositories {
 // PMD 7.28.0 brings nl.stokpop.typemapper:kotlin-type-mapper-analyzer (via pmd-kotlin), which pulls in the Kotlin compiler
 // (kotlin-compiler-embeddable, kotlin-scripting-*-embeddable) and kotlinx-coroutines-core-jvm 1.8.0. On the flat test
 // classpath these clash with the IntelliJ platform and the bundled Kotlin plugin, so every platform test
-// (BasePlatformTestCase) fails, e.g. with:
+// (`@TestApplication`) fails, e.g. with:
 // - NoSuchMethodError: CoroutineDispatcher.limitedParallelism$default (coroutines 1.8.0 shadows the platform's own fork)
 // - ClassCastException: KotlinFileType cannot be cast to FileType (the compiler jar has its own copy of KotlinFileType)
 // - NoSuchMethodError: DefinitionsKt.isNonScript(VirtualFile) (scripting jar shadows the Kotlin plugin's version)
@@ -47,7 +47,11 @@ dependencies {
         exclude("org.slf4j", module = "slf4j-api")
     }
 
-    testImplementation(libs.junit)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    // The platform JUnit 5 test framework still loads JUnit 3/4 classes at runtime; remove once fixed:
+    // https://youtrack.jetbrains.com/issue/IJPL-159134
+    testRuntimeOnly(libs.junit.legacy)
 
     intellijPlatform {
         // https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html#setting-up-intellij-platform
@@ -68,6 +72,7 @@ dependencies {
         pluginVerifier()
         zipSigner()
         testFramework(TestFrameworkType.Platform)
+        testFramework(TestFrameworkType.JUnit5)
     }
 }
 
@@ -152,6 +157,14 @@ tasks {
 
     publishPlugin {
         dependsOn(patchChangelog)
+    }
+
+    test {
+        useJUnitPlatform()
+        // The JetBrains Runtime starts a never-ending "SystemPropertyWatcher" thread on first Swing use, which the 2025.2
+        // ThreadLeakTracker reports as a leak. Fixed in 2025.3, drop when platformVersion >= 2025.3:
+        // https://github.com/JetBrains/intellij-community/commit/684d6bc14a834222355e63e89ebc98588eca24d8 (IJPL-205649)
+        jvmArgs("-Djbr.dbus.enabled=false")
     }
 }
 

@@ -4,21 +4,21 @@ import net.sourceforge.pmd.PMDConfiguration;
 import net.sourceforge.pmd.PmdAnalysis;
 import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.reporting.Report;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class PMDResultCollectorTest {
+class PMDResultCollectorTest {
 
     /**
      * Scanning a selection without supported source files (e.g. an .iml file) gives no files;
      * the caller sorts the result, so it must be a mutable list.
      */
     @Test
-    public void noFilesGivesSortableEmptyResult() {
+    void noFilesGivesSortableEmptyResult() {
         PMDResultCollector.AnalysisResult result = new PMDResultCollector().runPMDAndGetResults(List.of(), "rulesets/any.xml", null, null);
         result.nodes().sort(null);
         assertTrue(result.nodes().isEmpty());

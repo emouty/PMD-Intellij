@@ -1,21 +1,21 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
 import net.sourceforge.pmd.lang.rule.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Reads the sustainability level from the tags property of a real rule, as jPinpoint rules define it.
  */
-public class SustainabilityLevelFromRuleTest {
+class SustainabilityLevelFromRuleTest {
 
     @Test
-    public void levelFromTagsPropertyOfXPathRule() throws Exception {
+    void levelFromTagsPropertyOfXPathRule() throws Exception {
         Path xml = Files.createTempFile("tagged-ruleset", ".xml");
         Files.writeString(xml, """
                 <?xml version="1.0"?>

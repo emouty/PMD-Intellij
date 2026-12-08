@@ -2,9 +2,16 @@ package com.intellij.plugins.bodhi.pmd.tree;
 
 import com.intellij.plugins.bodhi.pmd.core.RuleSetScoreSpec;
 import com.intellij.plugins.bodhi.pmd.core.SustainabilityLevel;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.testFramework.junit5.RunInEdt;
+import com.intellij.testFramework.junit5.TestApplication;
+import org.junit.jupiter.api.Test;
 
-public class PMDRuleSetNodeTest extends BasePlatformTestCase {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@TestApplication
+@RunInEdt(writeIntent = true)
+class PMDRuleSetNodeTest {
 
     private static final RuleSetScoreSpec SCORE = RuleSetScoreSpec
             .parse("pmd-score: name=jPinpoint-score; weights=27,9,3,1,0").orElseThrow();
@@ -44,39 +51,44 @@ public class PMDRuleSetNodeTest extends BasePlatformTestCase {
         };
     }
 
-    public void testScoreDirectlyAfterViolations() {
+    @Test
+    void scoreDirectlyAfterViolations() {
         PMDRuleSetNode node = nodeWithFakeCounts();
         node.setScoreInput(SCORE, null, 1000);
         assertEquals("jpinpoint-java-rules (3 violations: 3)  Score: F (2 suppressed violations)", renderedText(node));
         assertEquals(-1, renderer.getLeavesLevel());
     }
 
-    public void testLeavesDirectlyAfterScore() {
+    @Test
+    void leavesDirectlyAfterScore() {
         PMDRuleSetNode node = nodeWithFakeCounts();
         node.setScoreInput(SCORE, SUSTAINABILITY, 1000); // 9x3 / 1 kloc = 27 -> worst level
-        assertTrue(renderedText(node), renderedText(node).matches(
-                "jpinpoint-java-rules \\(3 violations: 3\\)  Score: F {2,} \\(2 suppressed violations\\)"));
+        assertTrue(renderedText(node).matches(
+                "jpinpoint-java-rules \\(3 violations: 3\\)  Score: F {2,} \\(2 suppressed violations\\)"), renderedText(node));
         assertEquals(5, renderer.getLeavesLevel());
     }
 
-    public void testOnlyLeavesWithoutScore() {
+    @Test
+    void onlyLeavesWithoutScore() {
         PMDRuleSetNode node = new PMDRuleSetNode("jpinpoint-java-rules");
         node.setScoreInput(null, SUSTAINABILITY, 1000);
         node.calculateCounts();
-        assertTrue(renderedText(node), renderedText(node).matches("jpinpoint-java-rules \\(0 violations\\) {2,}"));
+        assertTrue(renderedText(node).matches("jpinpoint-java-rules \\(0 violations\\) {2,}"), renderedText(node));
         assertEquals(0, renderer.getLeavesLevel());
         assertTrue(node.getSustainabilityScore().isPresent());
         assertTrue(node.getScore().isEmpty());
     }
 
-    public void testScoreAfterZeroViolations() {
+    @Test
+    void scoreAfterZeroViolations() {
         PMDRuleSetNode node = new PMDRuleSetNode("jpinpoint-java-rules");
         node.setScoreInput(SCORE, null, 1000);
         node.calculateCounts();
         assertEquals("jpinpoint-java-rules (0 violations)  Score: A", renderedText(node));
     }
 
-    public void testNoScoreWithoutSpec() {
+    @Test
+    void noScoreWithoutSpec() {
         PMDRuleSetNode node = new PMDRuleSetNode("other-rules");
         node.calculateCounts();
         assertEquals("other-rules (0 violations)", renderedText(node));
@@ -93,7 +105,8 @@ public class PMDRuleSetNodeTest extends BasePlatformTestCase {
         return -1;
     }
 
-    public void testLeavesPositionFoundLikePixelScan() {
+    @Test
+    void leavesPositionFoundLikePixelScan() {
         for (boolean withScore : new boolean[]{true, false}) {
             PMDRuleSetNode node = nodeWithFakeCounts();
             node.setScoreInput(withScore ? SCORE : null, SUSTAINABILITY, 1000);
@@ -101,12 +114,13 @@ public class PMDRuleSetNodeTest extends BasePlatformTestCase {
             renderer.setIcon(com.intellij.icons.AllIcons.Nodes.Folder);
             renderer.setSize(800, 20);
             int expected = leavesXByScan(renderer, renderer.getLeavesFragmentIndex());
-            assertTrue("placeholder found by scan", expected > 0);
-            assertEquals("with score: " + withScore, expected, renderer.findLeavesX());
+            assertTrue(expected > 0, "placeholder found by scan");
+            assertEquals(expected, renderer.findLeavesX(), "with score: " + withScore);
         }
     }
 
-    public void testLeavesPositionFoundWhenLeavesAreLastInRow() {
+    @Test
+    void leavesPositionFoundWhenLeavesAreLastInRow() {
         PMDRuleSetNode node = new PMDRuleSetNode("jpinpoint-java-rules");
         node.setScoreInput(null, SUSTAINABILITY, 1000);
         node.calculateCounts();
@@ -114,7 +128,7 @@ public class PMDRuleSetNodeTest extends BasePlatformTestCase {
         renderer.setIcon(com.intellij.icons.AllIcons.Nodes.Folder);
         renderer.setSize(800, 20);
         int expected = leavesXByScan(renderer, renderer.getLeavesFragmentIndex());
-        assertTrue("placeholder found by scan", expected > 0);
+        assertTrue(expected > 0, "placeholder found by scan");
         assertEquals(expected, renderer.findLeavesX());
     }
 }

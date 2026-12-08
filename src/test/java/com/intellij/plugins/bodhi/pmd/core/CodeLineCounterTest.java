@@ -1,20 +1,46 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
+import com.intellij.ide.impl.OpenProjectTask;
 import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.openapi.progress.EmptyProgressIndicator;
 import com.intellij.openapi.progress.ProcessCanceledException;
+import com.intellij.openapi.project.Project;
+import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.PsiDirectory;
 import com.intellij.psi.PsiFile;
-import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.psi.PsiManager;
+import com.intellij.psi.PsiRecursiveElementWalkingVisitor;
+import com.intellij.testFramework.VfsTestUtil;
+import com.intellij.testFramework.junit5.RunInEdt;
+import com.intellij.testFramework.junit5.TestApplication;
+import com.intellij.testFramework.junit5.fixture.FixturesKt;
+import com.intellij.testFramework.junit5.fixture.TestFixture;
 import net.sourceforge.pmd.lang.Language;
 import net.sourceforge.pmd.lang.LanguageRegistry;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Set;
 
-public class CodeLineCounterTest extends BasePlatformTestCase {
+import static org.junit.jupiter.api.Assertions.*;
 
-    public void testCountsJavaCodeLines() {
-        PsiFile file = myFixture.configureByText("A.java", """
+@TestApplication
+@RunInEdt(writeIntent = true)
+class CodeLineCounterTest {
+
+    private static final TestFixture<Project> PROJECT =
+            FixturesKt.projectFixture(FixturesKt.tempPathFixture(null, "IJ"), OpenProjectTask.build(), false);
+    private static final TestFixture<PsiDirectory> SOURCE_ROOT = FixturesKt.sourceRootFixture(
+            FixturesKt.moduleFixture(PROJECT, "main"), false, FixturesKt.tempPathFixture(null, "IJ"));
+
+    private static PsiFile addFile(String name, String text) {
+        VirtualFile file = VfsTestUtil.createFile(SOURCE_ROOT.get().getVirtualFile(), name, text);
+        return PsiManager.getInstance(PROJECT.get()).findFile(file);
+    }
+
+    @Test
+    void countsJavaCodeLines() {
+        PsiFile file = addFile("A.java", """
                 // header comment
                 package p;
 
@@ -32,17 +58,26 @@ public class CodeLineCounterTest extends BasePlatformTestCase {
         assertEquals(7, CodeLineCounter.countCodeLines(file));
     }
 
-    public void testCountsKotlinCodeLines() {
-        PsiFile file = myFixture.configureByText("B.kt", "/** KDoc */\nfun f() {\n    // c\n    val x = 1\n}\n");
+    @Test
+    void countsKotlinCodeLines() {
+        PsiFile file = addFile("B.kt", """
+                /** KDoc */
+                fun f() {
+                    // c
+                    val x = 1
+                }
+                """);
         assertEquals(3, CodeLineCounter.countCodeLines(file));
     }
 
-    public void testEmptyFileIsZero() {
-        PsiFile file = myFixture.configureByText("C.java", "// only comment\n\n");
+    @Test
+    void emptyFileIsZero() {
+        PsiFile file = addFile("C.java", "// only comment\n\n");
         assertEquals(0, CodeLineCounter.countCodeLines(file));
     }
 
-    public void testLargeFileIsCountedInLinearTime() {
+    @Test
+    void largeFileIsCountedInLinearTime() {
         int methods = 2_500;
         StringBuilder text = new StringBuilder("class Large {\n");
         for (int i = 0; i < methods; i++) {
@@ -52,7 +87,9 @@ public class CodeLineCounterTest extends BasePlatformTestCase {
                 .append("    }\n");
         }
         text.append("}\n");
-        PsiFile file = myFixture.configureByText("Large.java", text.toString());
+        PsiFile file = addFile("Large.java", text.toString());
+        // walk the whole tree first: method bodies parse lazily, and only the count should be timed
+        file.accept(new PsiRecursiveElementWalkingVisitor() {});
 
         long start = System.nanoTime();
         int count = CodeLineCounter.countCodeLines(file);
@@ -61,26 +98,29 @@ public class CodeLineCounterTest extends BasePlatformTestCase {
         // per method 3 code lines (the comment line does not count), plus the class line and the closing brace
         assertEquals(3 * methods + 2, count);
         // about 10,000 lines: linear takes milliseconds, quadratic took seconds; the limit is generous so CI stays stable
-        assertTrue("counting " + count + " code lines took " + millis + " ms", millis < 2_000);
+        assertTrue(millis < 2_000, "counting " + count + " code lines took " + millis + " ms");
     }
 
     private static final Set<Language> JAVA = Set.of(LanguageRegistry.PMD.getLanguageById("java"));
 
-    public void testCountsOnlyFilesOfGivenLanguages() {
-        PsiFile javaFile = myFixture.addFileToProject("D.java", "class D {\n  int x;\n}\n");
-        PsiFile kotlinFile = myFixture.addFileToProject("E.kt", "fun f() {\n}\n");
+    @Test
+    void countsOnlyFilesOfGivenLanguages() {
+        PsiFile javaFile = addFile("D.java", "class D {\n  int x;\n}\n");
+        PsiFile kotlinFile = addFile("E.kt", "fun f() {\n}\n");
         assertEquals(3, CodeLineCounter.countCodeLines(List.of(javaFile, kotlinFile), JAVA, new EmptyProgressIndicator()));
     }
 
-    public void testSkipsInvalidFiles() {
-        PsiFile javaFile = myFixture.addFileToProject("F.java", "class F {\n}\n");
-        PsiFile deleted = myFixture.addFileToProject("G.java", "class G {\n}\n");
-        WriteCommandAction.runWriteCommandAction(getProject(), deleted::delete);
+    @Test
+    void skipsInvalidFiles() {
+        PsiFile javaFile = addFile("F.java", "class F {\n}\n");
+        PsiFile deleted = addFile("G.java", "class G {\n}\n");
+        WriteCommandAction.runWriteCommandAction(PROJECT.get(), deleted::delete);
         assertEquals(2, CodeLineCounter.countCodeLines(List.of(javaFile, deleted), JAVA, new EmptyProgressIndicator()));
     }
 
-    public void testStopsWhenCancelled() {
-        PsiFile javaFile = myFixture.addFileToProject("H.java", "class H {\n}\n");
+    @Test
+    void stopsWhenCancelled() {
+        PsiFile javaFile = addFile("H.java", "class H {\n}\n");
         EmptyProgressIndicator indicator = new EmptyProgressIndicator();
         indicator.cancel();
         assertThrows(ProcessCanceledException.class,

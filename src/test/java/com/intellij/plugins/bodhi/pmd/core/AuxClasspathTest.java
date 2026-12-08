@@ -1,9 +1,7 @@
 package com.intellij.plugins.bodhi.pmd.core;
 
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,23 +13,16 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-public class AuxClasspathTest {
+class AuxClasspathTest {
 
-    @Rule
-    public TemporaryFolder tmp = new TemporaryFolder();
-
-    private Path root;
-
-    @Before
-    public void setUp() {
-        root = tmp.getRoot().toPath();
-    }
+    @TempDir
+    Path root;
 
     @Test
-    public void keepsExistingJarsAndNonEmptyDirsInOrder() throws IOException {
+    void keepsExistingJarsAndNonEmptyDirsInOrder() throws IOException {
         Path jar = createFile("libs/a.jar");
         Path classes = createFile("module/target/classes/p/A.class").getParent().getParent();
 
@@ -41,7 +32,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void removesDuplicates() throws IOException {
+    void removesDuplicates() throws IOException {
         Path jar = createFile("libs/a.jar");
 
         AuxClasspath cp = AuxClasspath.build(List.of(jar.toString(), jar.toString()), null);
@@ -50,7 +41,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void skipsMissingJar() throws IOException {
+    void skipsMissingJar() throws IOException {
         // PMD's prependAuxClasspath throws IllegalArgumentException on a missing jar
         Path jar = createFile("libs/a.jar");
         String missingJar = root.resolve("libs/missing.jar").toString();
@@ -61,7 +52,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void skipsMissingAndEmptyDirs() throws IOException {
+    void skipsMissingAndEmptyDirs() throws IOException {
         String missingDir = root.resolve("module/target/classes").toString();
         Path emptyDir = Files.createDirectories(root.resolve("module/target/test-classes"));
 
@@ -71,7 +62,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void skipsJrtStyleSdkEntries() throws IOException {
+    void skipsJrtStyleSdkEntries() throws IOException {
         // IntelliJ renders JDK 9+ module roots like "/path/to/jdk!/java.base"
         Path jdk = createJdk11Plus("jdk");
         String jrtEntry = jdk + "!/java.base";
@@ -82,7 +73,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void addsJrtFsJarOfSdkHome() throws IOException {
+    void addsJrtFsJarOfSdkHome() throws IOException {
         Path jar = createFile("libs/a.jar");
         Path jdk = createJdk11Plus("jdk");
 
@@ -92,7 +83,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void addsRtJarOfJdk8SdkHome() throws IOException {
+    void addsRtJarOfJdk8SdkHome() throws IOException {
         Path rtJar = createFile("jdk8/jre/lib/rt.jar");
 
         AuxClasspath cp = AuxClasspath.build(List.of(), root.resolve("jdk8").toString());
@@ -101,7 +92,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void addsNoPlatformForUnknownSdkHome() throws IOException {
+    void addsNoPlatformForUnknownSdkHome() throws IOException {
         Path notAJdk = Files.createDirectories(root.resolve("python"));
 
         AuxClasspath cp = AuxClasspath.build(List.of(), notAJdk.toString());
@@ -110,7 +101,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void classpathStringUsesPathSeparator() throws IOException {
+    void classpathStringUsesPathSeparator() throws IOException {
         Path a = createFile("libs/a.jar");
         Path b = createFile("libs/b.jar");
 
@@ -120,7 +111,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void stampIsStableWhenNothingChanges() throws IOException {
+    void stampIsStableWhenNothingChanges() throws IOException {
         Path classes = createFile("target/classes/p/A.class").getParent().getParent();
         List<String> entries = List.of(classes.toString());
 
@@ -129,7 +120,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void stampChangesWhenOutputDirAppears() throws IOException {
+    void stampChangesWhenOutputDirAppears() throws IOException {
         // PMD does not fingerprint directory contents for its analysis cache,
         // so a later build must be detected by us.
         List<String> entries = List.of(root.resolve("target/classes").toString());
@@ -141,7 +132,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void stampChangesWhenClassFileAdded() throws IOException {
+    void stampChangesWhenClassFileAdded() throws IOException {
         Path classes = createFile("target/classes/p/A.class").getParent().getParent();
         List<String> entries = List.of(classes.toString());
         long before = AuxClasspath.build(entries, null).getOutputStamp();
@@ -152,7 +143,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void stampDetectsRecompilationAfterClasspathWasBuilt() throws IOException {
+    void stampDetectsRecompilationAfterClasspathWasBuilt() throws IOException {
         Path classFile = createFile("target/classes/p/A.class");
         AuxClasspath classpath = AuxClasspath.build(List.of(classFile.getParent().getParent().toString()), null);
         long before = classpath.getOutputStamp();
@@ -163,7 +154,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void stampIgnoresJars() throws IOException {
+    void stampIgnoresJars() throws IOException {
         // jar contents are fingerprinted by PMD itself
         Path classes = createFile("target/classes/p/A.class").getParent().getParent();
         long without = AuxClasspath.build(List.of(classes.toString()), null).getOutputStamp();
@@ -175,7 +166,7 @@ public class AuxClasspathTest {
     }
 
     @Test
-    public void keepsJarThatIsNotAValidArchive() throws IOException {
+    void keepsJarThatIsNotAValidArchive() throws IOException {
         // issue #322: since PMD 7.29.0 (pmd/pmd#7156) PMD ignores invalid archives itself
         Path jar = createFile("libs/a.jar");
         Path invalidJar = createFile("libs/invalid.jar", "not a zip");
